@@ -48,7 +48,7 @@ class FakeClient:
         return {
             "FirstName": "Jane",
             "Grade": "7th",
-            "HomeroomTeacher": "Doug Hager",
+            "HomeroomTeacher": "Pat Example",
             "Advisor": " ",
             "LockerNum": "",
         }
@@ -63,9 +63,9 @@ class FakeClient:
 
     async def async_get_news(self, school_id):
         return [
-            {"ID": 2033346, "Title": "GS July Update 2026",
+            {"ID": 5002, "Title": "July Update 2026",
              "Day": "07/19/26", "UnixTime": 1784502000},
-            {"ID": 2032670, "Title": "GS Weekly News 5/24/26",
+            {"ID": 5001, "Title": "Weekly News 5/24/26",
              "Day": "05/26/26", "UnixTime": 1779819960},
         ]
 
@@ -81,7 +81,7 @@ def _entry() -> MockConfigEntry:
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -191,7 +191,7 @@ async def test_next_assignment_honors_event_time(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -227,7 +227,7 @@ async def test_calendar_target_skips_dedicated_calendar(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [
                 {"id": "111", "name": "Jane"},
@@ -261,7 +261,7 @@ async def test_student_details_enrich_device_and_sensors(hass: HomeAssistant):
     entry = await _setup(hass)
 
     assert hass.states.get("sensor.jane_grade_level").state == "7th"
-    assert hass.states.get("sensor.jane_homeroom_teacher").state == "Doug Hager"
+    assert hass.states.get("sensor.jane_homeroom_teacher").state == "Pat Example"
 
     device = dr.async_get(hass).async_get_device(
         identifiers={(DOMAIN, f"{entry.entry_id}_111")}
@@ -278,7 +278,7 @@ class LateDetailsClient(FakeClient):
     async def async_get_student_details(self, student_id):
         if not LateDetailsClient.details_ready:
             return {}
-        return {"Grade": "7th", "HomeroomTeacher": "Doug Hager"}
+        return {"Grade": "7th", "HomeroomTeacher": "Pat Example"}
 
 
 async def test_detail_sensors_appear_on_later_refresh(hass: HomeAssistant):
@@ -305,7 +305,7 @@ async def test_detail_sensors_appear_on_later_refresh(hass: HomeAssistant):
         await hass.async_block_till_done()
 
     assert hass.states.get("sensor.jane_grade_level").state == "7th"
-    assert hass.states.get("sensor.jane_homeroom_teacher").state == "Doug Hager"
+    assert hass.states.get("sensor.jane_homeroom_teacher").state == "Pat Example"
 
 
 async def test_school_events_calendar_and_sensor(hass: HomeAssistant):
@@ -314,7 +314,7 @@ async def test_school_events_calendar_and_sensor(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": "1002",
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -398,7 +398,7 @@ async def test_diagnostics_redacts_pii(hass: HomeAssistant):
         async_get_config_entry_diagnostics,
     )
 
-    entry = await _setup(hass)  # Jane (id 111), homeroom "Doug Hager"
+    entry = await _setup(hass)  # Jane (id 111), homeroom "Pat Example"
     diag = await async_get_config_entry_diagnostics(hass, entry)
 
     # Credentials redacted.
@@ -449,7 +449,7 @@ async def test_lunch_sensor_and_calendar(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": "1002",
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -679,8 +679,8 @@ async def test_events_404_is_quiet_no_repair(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
-            "school_id": "1642",
+            "family_id": "100200",
+            "school_id": "2002",
             "students": [{"id": "111", "name": "Jane"}],
         },
         options={"scan_interval_minutes": 60, "focus_window_days": 7},
@@ -710,8 +710,8 @@ async def test_news_sensor_populated(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
-            "school_id": "1642",
+            "family_id": "100200",
+            "school_id": "2002",
             "students": [{"id": "111", "name": "Jane"}],
         },
         options={"scan_interval_minutes": 60, "focus_window_days": 7},
@@ -726,9 +726,9 @@ async def test_news_sensor_populated(hass: HomeAssistant):
     assert eid
     state = hass.states.get(eid)
     # Newest-first: the July item wins over the May one.
-    assert state.state == "GS July Update 2026"
+    assert state.state == "July Update 2026"
     assert state.attributes["count"] == 2
-    assert state.attributes["items"][0]["title"] == "GS July Update 2026"
+    assert state.attributes["items"][0]["title"] == "July Update 2026"
     assert state.attributes["items"][0]["published"] is not None
 
 
@@ -751,8 +751,8 @@ async def test_news_404_reads_no_news_quietly(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
-            "school_id": "1642",
+            "family_id": "100200",
+            "school_id": "2002",
             "students": [{"id": "111", "name": "Jane"}],
         },
         options={"scan_interval_minutes": 60},
@@ -784,8 +784,8 @@ async def test_news_disabled_skips_fetch(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
-            "school_id": "1642",
+            "family_id": "100200",
+            "school_id": "2002",
             "students": [{"id": "111", "name": "Jane"}],
         },
         options={"scan_interval_minutes": 60, "news_enabled": False},
@@ -806,7 +806,7 @@ async def test_homework_event_time_makes_timed_events(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -866,7 +866,7 @@ async def test_attendance_disabled(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -908,7 +908,7 @@ async def test_discipline_enabled(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -985,7 +985,7 @@ async def test_accounts_disabled_skips_sensor(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },

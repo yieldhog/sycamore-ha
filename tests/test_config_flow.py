@@ -46,7 +46,7 @@ async def test_discovery_flow(hass: HomeAssistant):
 
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {"token": "tok", "family_id": "647150", "school_id": "1002"},
+            {"token": "tok", "family_id": "100200", "school_id": "1002"},
         )
         assert result["step_id"] == "select"
 
@@ -79,7 +79,7 @@ async def test_discovery_flow_with_calendar_target(hass: HomeAssistant):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"token": "tok", "family_id": "647150"}
+            result["flow_id"], {"token": "tok", "family_id": "100200"}
         )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"students": ["111"]}
@@ -130,7 +130,7 @@ async def test_invalid_auth(hass: HomeAssistant):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"token": "bad", "family_id": "647150"}
+            result["flow_id"], {"token": "bad", "family_id": "100200"}
         )
         assert result["type"] == FlowResultType.FORM
         assert result["errors"] == {"base": "invalid_auth"}
@@ -146,7 +146,7 @@ async def test_cannot_connect(hass: HomeAssistant):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"token": "tok", "family_id": "647150"}
+            result["flow_id"], {"token": "tok", "family_id": "100200"}
         )
         assert result["errors"] == {"base": "cannot_connect"}
 
@@ -178,7 +178,7 @@ async def test_family_access_denied(hass: HomeAssistant):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"token": "tok", "family_id": "647150"}
+            result["flow_id"], {"token": "tok", "family_id": "100200"}
         )
         assert result["type"] == FlowResultType.FORM
         assert result["errors"] == {"base": "family_access_denied"}
@@ -198,8 +198,8 @@ async def test_already_configured(hass: HomeAssistant):
     """Re-adding the same family aborts as already_configured."""
     existing = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="family-647150",
-        data={"token": "tok", "family_id": "647150", "school_id": None, "students": []},
+        unique_id="family-100200",
+        data={"token": "tok", "family_id": "100200", "school_id": None, "students": []},
     )
     existing.add_to_hass(hass)
     with patch("custom_components.sycamore.config_flow.SycamoreClient") as mock_cls:
@@ -210,7 +210,7 @@ async def test_already_configured(hass: HomeAssistant):
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"token": "tok", "family_id": "647150"}
+            result["flow_id"], {"token": "tok", "family_id": "100200"}
         )
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "already_configured"
@@ -275,10 +275,10 @@ async def test_reconfigure_success(hass: HomeAssistant):
     """Reconfigure updates the token + School ID without removing the entry."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="family-647150",
+        unique_id="family-100200",
         data={
             "token": "old",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -308,10 +308,10 @@ async def test_reconfigure_invalid_auth(hass: HomeAssistant):
     """A rejected token on reconfigure surfaces invalid_auth and doesn't save."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="family-647150",
+        unique_id="family-100200",
         data={
             "token": "old",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -406,10 +406,10 @@ async def test_manual_cannot_connect(hass: HomeAssistant):
 def _family_entry(hass: HomeAssistant) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="family-647150",
+        unique_id="family-100200",
         data={
             "token": "old",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -523,7 +523,7 @@ async def test_invalid_school_id(hass: HomeAssistant):
         )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {"token": "tok", "family_id": "647150", "school_id": "9999"},
+            {"token": "tok", "family_id": "100200", "school_id": "9999"},
         )
     assert result["type"] == FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_school_id"}
@@ -565,10 +565,10 @@ async def test_reauth_success(hass: HomeAssistant):
     """Reauth with a valid token updates the entry and aborts successfully."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="family-647150",
+        unique_id="family-100200",
         data={
             "token": "old",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -596,7 +596,7 @@ async def test_options_flow(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },
@@ -627,7 +627,7 @@ async def test_options_flow_calendar_mapping(hass: HomeAssistant):
         domain=DOMAIN,
         data={
             "token": "tok",
-            "family_id": "647150",
+            "family_id": "100200",
             "school_id": None,
             "students": [{"id": "111", "name": "Jane"}],
         },

@@ -100,10 +100,10 @@ async def test_get_accounts_hits_family_endpoint(hass):
             200, json=[{"ID": "cafeteria", "Name": "Cafeteria", "Amount": "5.00"}]
         )
     )
-    result = await client.async_get_accounts("647150")
+    result = await client.async_get_accounts("100200")
     assert result == [{"ID": "cafeteria", "Name": "Cafeteria", "Amount": "5.00"}]
     called_url = client._client.get.call_args.args[0]
-    assert called_url.endswith("/Family/647150/Accounts")
+    assert called_url.endswith("/Family/100200/Accounts")
 
 
 async def test_persistent_500_raises_after_retries(hass, monkeypatch):
