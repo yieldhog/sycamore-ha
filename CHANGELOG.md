@@ -115,7 +115,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Troubleshooting: the Status sensor lists degraded sections.** When one
   endpoint keeps erroring but the rest load, the refresh still succeeds and that
   section just goes empty — the **Status** binary sensor now exposes a
-  `degraded` attribute naming what failed and why (e.g. `homework (Nicholas):
+  `degraded` attribute naming what failed and why (e.g. `homework (Ava):
   HTTP 500`), so you can tell an erroring endpoint from "no data yet".
 - **School ID is validated at setup and reconfigure.** A wrong School ID now
   shows a clear error instead of silently leaving the lunch menu and
