@@ -161,6 +161,224 @@ if *Status* is on, or if *Last updated* is more than a few hours old).
 > ever want to be sure, check the **Status** sensor: green there means the integration is
 > fine and the `Unknown`s just mean "no school data right now."
 
+## Example dashboard cards
+
+Two cards built only from Home Assistant's own cards: no custom cards or HACS
+frontend add-ons. The screenshots use **made-up sample data** (students "Ava" and
+"Leo"), rendered by this integration in a live Home Assistant instance.
+
+Both need Home Assistant 2024.12 or newer (the heading card and its badges). Add a
+**Manual** card to a dashboard and paste the YAML. Then replace `ava` (and `leo`)
+with your child's entity prefix, which is their name as it appears in entity IDs
+(`sensor.<name>_grade_average`). The school-level entities (`sensor.school_…`,
+`calendar.school_events`) need a School ID. Pieces whose entities don't exist simply
+stay hidden.
+
+### Student card
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yieldhog/sycamore-ha/main/assets/dashboard/student-dark.png">
+    <img src="https://raw.githubusercontent.com/yieldhog/sycamore-ha/main/assets/dashboard/student-light.png" alt="Sycamore student card with sample data: badges for grade level, a test tomorrow and missing work; tiles for grade average, tests this week and missing count; a grades table with colored bars, letter grades and trend arrows; the next test; and the missing assignment" width="420">
+  </picture>
+</p>
+
+One per child. It shows:
+
+- **Badges:** the grade level, plus *Test tomorrow* and *Missing work*, which appear only when they apply.
+- **Tiles:** the grade average, tests this week and the missing count.
+- **Grades table:** every class with a bar colored by grade (A green, B blue, C orange, below that red), the letter and percent, and a ▲/▼ trend since the last poll. Classes are found automatically from the student's device, so new classes appear on their own.
+- **Next up:** the next test, and the next assignment if it's a different item.
+- **Missing work:** each missing assignment with its subject and due date. The section is hidden when nothing is missing.
+
+```yaml
+type: vertical-stack
+cards:
+  # Name, grade level and "needs attention" chips (each hides when clear).
+  - type: heading
+    heading: Ava
+    icon: mdi:account-school
+    badges:
+      - type: entity
+        entity: sensor.ava_grade_level
+        icon: mdi:school
+      - type: entity
+        entity: binary_sensor.ava_test_within_24_hours
+        name: Test tomorrow
+        state_content: name
+        color: orange
+        visibility:
+          - condition: state
+            entity: binary_sensor.ava_test_within_24_hours
+            state: "on"
+      - type: entity
+        entity: binary_sensor.ava_has_missing_work
+        name: Missing work
+        state_content: name
+        color: red
+        visibility:
+          - condition: state
+            entity: binary_sensor.ava_has_missing_work
+            state: "on"
+
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: tile
+        entity: sensor.ava_grade_average
+        name: Average
+        icon: mdi:chart-line
+        color: green
+        vertical: true
+      - type: tile
+        entity: sensor.ava_upcoming_tests
+        name: Tests this week
+        icon: mdi:clipboard-text-clock
+        color: orange
+        vertical: true
+      - type: tile
+        entity: sensor.ava_missing_work
+        name: Missing
+        icon: mdi:alert-circle-outline
+        color: red
+        vertical: true
+
+  # Report card: every class sensor on Ava's device, found automatically.
+  - type: markdown
+    content: |
+      {% set device = device_id('sensor.ava_grade_average') %}
+      {% set prefix = device_attr(device, 'name') ~ ' ' %}
+      {% set classes = expand(device_entities(device))
+         | selectattr('domain', 'eq', 'sensor')
+         | selectattr('attributes.subject', 'defined')
+         | selectattr('attributes.percent', 'defined')
+         | rejectattr('attributes.letter', 'defined')
+         | rejectattr('state', 'in', ['unknown', 'unavailable'])
+         | sort(attribute='name') | list %}
+      #### Grades
+
+      | | | | |
+      |:--|:--|--:|:-:|
+      {% for c in classes -%}
+      {% set p = c.attributes.percent | float(0) -%}
+      {% set color = '#43a047' if p >= 90 else '#1e88e5' if p >= 80 else '#fb8c00' if p >= 70 else '#e53935' -%}
+      {% set trend = c.attributes.trend -%}
+      | {{ c.name | replace(prefix, '') }} | <font color="{{ color }}">{{ '█' * (((p - 50) / 50 * 12) | round(0, 'ceil') | int if p > 50 else 1) }}</font> | **{{ c.state }}** {{ p | round(1) }}% | {{ '<font color="#43a047">▲</font>' if trend == 'up' else '<font color="#e53935">▼</font>' if trend == 'down' else '·' }} |
+      {% endfor %}
+
+  # What's due next, in plain words.
+  - type: markdown
+    content: |
+      {%- macro due(entity) -%}
+      {%- set t = states(entity) -%}
+      {%- if t not in ['unknown', 'unavailable'] -%}
+      {%- set days = ((as_datetime(t) | as_local).date() - now().date()).days -%}
+      {{ 'today' if days == 0 else 'tomorrow' if days == 1 else (as_datetime(t) | as_local).strftime('%A') }}
+      {%- endif -%}
+      {%- endmacro -%}
+      {% set test = 'sensor.ava_next_test' %}
+      {% set work = 'sensor.ava_next_assignment' %}
+      {% if states(test) not in ['unknown', 'unavailable'] %}
+      📝 **{{ state_attr(test, 'title') }}** · {{ state_attr(test, 'subject') }} — {{ due(test) }}
+      {% endif %}
+      {% if states(work) not in ['unknown', 'unavailable'] and state_attr(work, 'title') != state_attr(test, 'title') %}
+      📚 **{{ state_attr(work, 'title') }}** · {{ state_attr(work, 'subject') }} — {{ due(work) }}
+      {% endif %}
+
+  # Missing assignments (hidden when there are none).
+  - type: conditional
+    conditions:
+      - condition: numeric_state
+        entity: sensor.ava_missing_work
+        above: 0
+    card:
+      type: markdown
+      content: |
+        #### <font color="#e53935">Missing work</font>
+        {% for m in state_attr('sensor.ava_missing_work', 'items') or [] -%}
+        ⚠️ **{{ m.title }}** · {{ m.subject }}{% if m.due %} <font color="gray">due {{ as_datetime(m.due).strftime('%a %b %-d') }}</font>{% endif %}<br>
+        {% endfor %}
+```
+
+### Upcoming schedule card
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yieldhog/sycamore-ha/main/assets/dashboard/schedule-dark.png">
+    <img src="https://raw.githubusercontent.com/yieldhog/sycamore-ha/main/assets/dashboard/schedule-light.png" alt="Sycamore upcoming schedule card with sample data: today's lunch and lunch balance badges, a day-by-day agenda of each child's homework, tests and quizzes plus lunch, and the school calendar in list view" width="420">
+  </picture>
+</p>
+
+One for the whole family:
+
+- **Badges:** today's lunch and the lunch account balance.
+- **Day-by-day agenda:** for the next 7 days, every child's work (📝 test, ✏️ quiz, 📚 homework), the next school event and the lunch menu. Days with nothing on them are skipped.
+- **School calendar:** a list of the week's school events.
+
+To add or remove children, edit the `kids` list at the top of the agenda template.
+
+```yaml
+type: vertical-stack
+cards:
+  - type: heading
+    heading: This week
+    icon: mdi:calendar-week
+    badges:
+      - type: entity
+        entity: sensor.school_today_s_lunch
+        icon: mdi:food-apple
+        visibility:
+          - condition: state
+            entity: sensor.school_today_s_lunch
+            state_not: unavailable
+      - type: entity
+        entity: sensor.school_lunch_balance
+        icon: mdi:wallet
+        visibility:
+          - condition: numeric_state
+            entity: sensor.school_lunch_balance
+            above: -1000
+
+  # Day-by-day agenda: every child's homework and tests, plus lunch.
+  # List each child's entity prefix (their name as it appears in entity IDs).
+  - type: markdown
+    content: |
+      {%- set kids = ['ava', 'leo'] -%}
+      {%- set menu = state_attr('sensor.school_today_s_lunch', 'menu') or [] -%}
+      {%- set nxt = 'sensor.school_next_event' -%}
+      {%- set ns = namespace(out='') -%}
+      {%- for offset in range(7) -%}
+        {%- set day = (now() + timedelta(days=offset)).date() -%}
+        {%- set iso = day.isoformat() -%}
+        {%- set ns.lines = [] -%}
+        {%- for kid in kids -%}
+          {%- for a in state_attr('sensor.' ~ kid ~ '_upcoming_work', 'assignments') or [] if a.due == iso -%}
+            {%- set icon = '📝' if a.kind == 'Test' else '✏️' if a.is_test else '📚' -%}
+            {%- set ns.lines = ns.lines + [icon ~ ' **' ~ kid | title ~ '** · ' ~ a.title ~ ' <font color="gray">' ~ a.subject ~ '</font>'] -%}
+          {%- endfor -%}
+        {%- endfor -%}
+        {%- if states(nxt) not in ['unknown', 'unavailable'] and (as_datetime(states(nxt)) | as_local).date() == day -%}
+          {%- set ns.lines = ns.lines + ['🎉 **' ~ state_attr(nxt, 'title') ~ '**'] -%}
+        {%- endif -%}
+        {%- for m in menu if m.date == iso -%}
+          {%- set ns.lines = ns.lines + ['🍽️ ' ~ m.meals | map(attribute='name') | join(', ')] -%}
+        {%- endfor -%}
+        {%- if ns.lines -%}
+          {%- set label = 'Today' if offset == 0 else 'Tomorrow' if offset == 1 else day.strftime('%A') -%}
+          {%- set ns.out = ns.out ~ '##### ' ~ label ~ ' <font color="gray">' ~ day.strftime('%b %-d') ~ '</font>\n' ~ ns.lines | join('<br>') ~ '\n\n' -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.out if ns.out else 'Nothing due this week. 🎉' }}
+
+  # The school's own calendar (concerts, early dismissals, conferences).
+  - type: calendar
+    title: School calendar
+    initial_view: listWeek
+    entities:
+      - calendar.school_events
+```
+
 ## Automation examples
 
 Notify when a test is due within a day:
