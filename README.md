@@ -6,6 +6,7 @@
 
 [![hacs][hacs-badge]][hacs]
 [![Release][release-badge]][release]
+[![Downloads][downloads-badge]][release]
 [![Validate][validate-badge]][validate]
 ![HA Version](https://img.shields.io/badge/Home%20Assistant-%3E%3D%202024.12-brightgreen)
 
@@ -494,5 +495,6 @@ See [`ROADMAP.md`](ROADMAP.md) for the full, prioritized list.
 [hacs-badge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg
 [release]: https://github.com/yieldhog/sycamore-ha/releases
 [release-badge]: https://img.shields.io/github/release/yieldhog/sycamore-ha.svg
+[downloads-badge]: https://img.shields.io/github/downloads/yieldhog/sycamore-ha/total?label=downloads&color=41BDF5
 [validate]: https://github.com/yieldhog/sycamore-ha/actions/workflows/validate.yml
 [validate-badge]: https://github.com/yieldhog/sycamore-ha/actions/workflows/validate.yml/badge.svg
